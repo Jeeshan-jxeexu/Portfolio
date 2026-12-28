@@ -43,3 +43,7 @@ Click a key or type in the room to depress a keycap. Click the mouse or monitor 
 Projects includes an editable keyword retrieval demo and a binary search demonstration. File → Ask offers suggested questions. The hosted edition uses local text matching. See Optional local answers above for Ollama.
 
 studio.js contains the player, Pixel interactions, retrieval demo and fallback lighting. intro.js controls startup and audio. signal.js handles CRT effects. Keep all assets in the extracted folder.
+
+## Vinyl edition
+
+In the WebGL room, click or tap the black record to pause or resume. The indicator turns mint during playback. Click the wooden base or press M in the room to open Music, add a local audio file, then use Room to return while the file plays. The tonearm follows the track and the platter spins at 33⅓ rpm. Reduced motion keeps the record still. On devices without WebGL use the Music folder directly.

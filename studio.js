@@ -240,9 +240,29 @@ apps.Music = (a) => {
       '--progress',
       ((player.currentTime / player.duration) * 100 || 0) + '%',
     )
+  let restoreAmbient = false
+  window.vinylTrack = {
+    loaded: () => index >= 0 && !player.error,
+    playing: () => !player.paused && !player.ended && player.readyState >= 2,
+    progress: () => player.currentTime / player.duration || 0,
+    pause() {
+      restoreAmbient = !window.studioAudio?.isMuted()
+      window.studioAudio?.setMuted(true, false)
+      player.pause()
+    },
+    resume: listen,
+  }
+  for (const name of ['playing', 'waiting', 'error', 'seeked'])
+    player.addEventListener(name, () =>
+      window.dispatchEvent(new Event('studio-sound')),
+    )
   player.onplay = player.onpause = () => {
     const p = !player.paused
     window.studioAudio?.duck(p)
+    if (p && restoreAmbient) {
+      window.studioAudio?.setMuted(false, false)
+      restoreAmbient = false
+    }
     tape.classList.toggle('playing', p)
     pet.classList.toggle('dance', p)
     play.textContent = p ? 'Pause' : 'Play'

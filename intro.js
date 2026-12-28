@@ -57,6 +57,7 @@
   }
 
   function applyGain(smoothing = 0.08) {
+    window.dispatchEvent(new Event('studio-sound'))
     if (!masterGain || !ctx) return
     masterGain.gain.cancelScheduledValues(ctx.currentTime)
     masterGain.gain.setTargetAtTime(targetGain(), ctx.currentTime, smoothing)
@@ -71,6 +72,9 @@
     const AC = window.AudioContext || window.webkitAudioContext
     if (!AC) return null
     ctx = new AC()
+    ctx.addEventListener('statechange', () =>
+      window.dispatchEvent(new Event('studio-sound')),
+    )
     masterGain = ctx.createGain()
     masterGain.gain.value = targetGain()
     masterGain.connect(ctx.destination)
@@ -222,9 +226,9 @@
     startLoop()
   }
 
-  function setMuted(next) {
+  function setMuted(next, remember = true) {
     muted = Boolean(next)
-    savePref('bgm', muted ? 'off' : 'on')
+    if (remember) savePref('bgm', muted ? 'off' : 'on')
     applyGain()
     if (muted) stopLoop()
     else if (musicStarted && !pausedBySystem && !ducked && !document.hidden) {
@@ -246,6 +250,7 @@
   // Expose lightweight controls for app.js (Music app) and extras.js (Power sleep)
   window.studioAudio = {
     toggleMute,
+    playing: () => musicStarted && targetGain() > 0 && ctx?.state === 'running',
     pause() {
       pausedBySystem = true
       stopLoop()

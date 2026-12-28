@@ -1677,3 +1677,16 @@ body.daylight:not(.studio-live) #desk:before {
     transition: none !important;
   }
 }
+#deckHint {
+  position: fixed;
+  z-index: 3000000;
+  pointer-events: none;
+  padding: 7px 11px;
+  font:
+    14px Grid,
+    monospace;
+  color: #fff4d7;
+  background: #181822ed;
+  border: 1px solid #ffffff4d;
+  border-radius: 6px;
+}

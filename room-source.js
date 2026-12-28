@@ -991,6 +991,145 @@ function studio() {
   tube(-3.7, 0.98, 1.39, 0.37, 0.37, 0.01, 0x381f21)
   mesh(new T.TorusGeometry(0.27, 0.075, 8, 24), 0xf3c684, -4.1, 0.55, 1.39)
 
+  // Belt-drive turntable. Local coordinates keep the arm pivot and disc independent.
+  const deck = new T.Group()
+  scene.add(deck)
+  deck.position.set(4.79, 0, 1.24)
+  deck.scale.setScalar(0.94)
+  deck.rotation.y = -0.1
+  const chrome = new T.MeshStandardMaterial({
+    color: 0xe7dcd2,
+    roughness: 0.32,
+    metalness: 0.36,
+  })
+  const graphite = 0x262530
+  function part(node, parent = deck) {
+    parent.add(node)
+    return node
+  }
+  for (const x of [-0.98, 0.98])
+    for (const z of [-0.79, 0.79])
+      part(tube(x, 0.07, z, 0.122, 0.108, 0.14, graphite))
+  part(box(0, 0.227, 0, 2.38, 0.26, 2.03, 0x995133, 0.065))
+  part(box(0, 0.362, 0, 2.34, 0.06, 1.99, 0xefd8ab, 0.03))
+  part(box(0, 0.399, 0, 2.22, 0.018, 1.88, 0x36514f, 0.009))
+  part(box(0, 0.216, 1.018, 0.72, 0.148, 0.012, graphite))
+  part(
+    print(0, 0.216, 1.026, 0.66, 0.126, (g, w, h) => {
+      g.fillStyle = '#25252c'
+      g.fillRect(0, 0, w, h)
+      g.fillStyle = '#ffdfae'
+      g.font = 'bold 100px monospace'
+      g.textAlign = 'center'
+      g.fillText('JD / 33⅓', w / 2, h * 0.76)
+    }),
+  )
+  const platter = new T.Group()
+  platter.position.set(-0.2, 0.41, 0)
+  deck.add(platter)
+  part(tube(0, 0.049, 0, 0.866, 0.86, 0.096, chrome), platter)
+  part(tube(0, 0.107, 0, 0.865, 0.865, 0.026, graphite), platter)
+  const vinyl = document.createElement('canvas')
+  vinyl.width = vinyl.height = 512
+  const vg = vinyl.getContext('2d')
+  vg.translate(256, 256)
+  vg.fillStyle = '#11101b'
+  vg.fillRect(-256, -256, 512, 512)
+  for (let r = 88; r < 254; r += 3) {
+    vg.beginPath()
+    vg.arc(0, 0, r, 0, Math.PI * 2)
+    vg.strokeStyle = r % 15 === 1 ? '#595365' : '#343144'
+    vg.stroke()
+  }
+  for (const a of [0.45, Math.PI + 0.45]) {
+    for (let j = 0; j < 32; j++) {
+      vg.beginPath()
+      vg.moveTo(0, 0)
+      vg.arc(0, 0, 256, a + j * 0.015, a + (j + 1) * 0.015)
+      vg.fillStyle =
+        'rgba(194,200,255,' + 0.27 * Math.sin((j * Math.PI) / 32) + ')'
+      vg.fill()
+    }
+  }
+  vg.beginPath()
+  vg.arc(0, 0, 76, 0, Math.PI * 2)
+  vg.fillStyle = '#f06b45'
+  vg.fill()
+  vg.fillStyle = '#ffe6ad'
+  vg.fillRect(-62, -11, 124, 22)
+  vg.font = 'bold 32px monospace'
+  vg.textAlign = 'center'
+  vg.fillText('JD', 0, -25)
+  vg.font = 'bold 18px monospace'
+  vg.fillText('SIDE A', 0, 42)
+  const pressing = new T.CanvasTexture(vinyl)
+  pressing.colorSpace = T.SRGBColorSpace
+  pressing.anisotropy = 4
+  const disc = part(
+    mesh(
+      new T.CircleGeometry(0.858, 80),
+      new T.MeshStandardMaterial({ map: pressing, roughness: 0.45 }),
+      0,
+      0.123,
+      0,
+      false,
+    ),
+    platter,
+  )
+  disc.rotation.x = -Math.PI / 2
+  part(tube(0, 0.151, 0, 0.032, 0.035, 0.055, chrome), platter)
+  const arm = new T.Group()
+  arm.position.set(0.899, 0.565, -0.6)
+  deck.add(arm)
+  part(tube(0.899, 0.496, -0.6, 0.137, 0.15, 0.166, graphite))
+  part(tube(0, 0.026, 0, 0.098, 0.098, 0.112, chrome), arm)
+  part(rod([0, 0.05, -0.18], [0, 0.05, 0.92], 0.032, chrome), arm)
+  part(rod([0, 0.05, 0.92], [-0.116, 0.032, 1.108], 0.032, chrome), arm)
+  const shoe = part(
+    box(-0.12, 0.015, 1.11, 0.128, 0.092, 0.226, 0xe89a4f, 0.016),
+    arm,
+  )
+  shoe.rotation.y = -0.46
+  part(tube(-0.12, -0.03, 1.11, 0.016, 0.009, 0.058, graphite), arm)
+  part(tube(0.91, 0.439, 0.74, 0.129, 0.142, 0.065, chrome))
+  const led = part(
+    tube(0.91, 0.479, 0.74, 0.083, 0.083, 0.018, mat(0xff8655, true)),
+  )
+  const deckParts = []
+  deck.traverse((o) => {
+    if (o.isMesh) deckParts.push(o)
+  })
+  const onDeck = (o) => deckParts.includes(o)
+  const transport = (o) => o?.parent === platter || o === led
+  let armPosition = 0,
+    rpm = 0
+  function deckFrame(dt) {
+    const local = window.vinylTrack
+    const playing = !!(local?.playing() || window.studioAudio?.playing())
+    const goal = playing ? 1 : 0
+    armPosition = reduced.matches
+      ? goal
+      : armPosition + T.MathUtils.clamp(goal - armPosition, -dt / 530, dt / 530)
+    const ease = armPosition * armPosition * (3 - 2 * armPosition)
+    const fraction = local?.progress() || 0
+    arm.rotation.y = -ease * (0.38 + 0.27 * fraction)
+    arm.position.y =
+      0.561 + 0.095 * (1 - ease) + 0.05 * Math.sin(ease * Math.PI)
+    led.material.color.set(playing ? 0x85ffbb : 0xff8655)
+    rpm += ((goal * 100) / 3 - rpm) * (1 - Math.exp(-dt / 165))
+    if (!reduced.matches) platter.rotation.y -= (rpm * dt * Math.PI) / 30000
+    if (armPosition !== goal) request()
+  }
+  function toggleRecord() {
+    const local = window.vinylTrack
+    if (local?.playing()) {
+      local.pause()
+    } else if (local?.loaded() && !window.studioAudio?.playing()) local.resume()
+    else window.studioAudio?.toggleMute()
+    request()
+  }
+  window.addEventListener('studio-sound', request)
+
   // Wisps rise from the mug in local desk coordinates.
   const steam = Array.from({ length: 3 }, (_, i) => {
     const g = new T.BufferGeometry()
@@ -1219,6 +1358,7 @@ function studio() {
     goal = 0,
     zoom = false,
     previous = 0,
+    musicRequested = false,
     recruit = false,
     frame = 0,
     drag = null,
@@ -1330,8 +1470,10 @@ function studio() {
       ),
       camera,
     )
-    return surfaceRay.intersectObjects([...caps, mouse, stripe], false)[0]
-      ?.object
+    return surfaceRay.intersectObjects(
+      [...caps, mouse, stripe, ...deckParts],
+      false,
+    )[0]?.object
   }
   function request() {
     if (!frame && active && !contextLost) frame = requestAnimationFrame(paint)
@@ -1361,6 +1503,8 @@ function studio() {
         document.querySelector('#sleep').classList.contains('idle')
       )
         document.querySelector('#sleep').hidden = true
+      if (musicRequested) window.show('Music')
+      musicRequested = false
       if (recruit) window.show('Recruiter')
       recruit = false
       if (!desktop.contains(document.activeElement))
@@ -1543,7 +1687,7 @@ function studio() {
     }
 
     const k = T.MathUtils.smootherstep(progress, 0, 1)
-    const baseFar = Math.max(11.3, 8.35 / camera.aspect) - SCREEN_Z + dolly
+    const baseFar = Math.max(11.3, 17.8 / camera.aspect) - SCREEN_Z + dolly
     const far = mix(baseFar, baseFar * 1.92, overview)
 
     const px = liveMode
@@ -1556,13 +1700,17 @@ function studio() {
     // Align smoothly straight-on toward the center of the CRT screen
     const aim = T.MathUtils.smootherstep(progress, 0, 1)
     const ox = mix(2.2, 6.4, overview)
-    const oy = mix(2.77, 6.2, overview)
+    const oy = mix(
+      2.77 + 3.4 * T.MathUtils.clamp(1 - camera.aspect, 0, 1),
+      6.2,
+      overview,
+    )
     camera.position.set(
       (ox + x) * (1 - aim),
       SCREEN_Y + mix(-0.64, 0, aim) + (oy + y) * (1 - aim),
       distance + SCREEN_Z,
     )
-    camera.lookAt(0, SCREEN_Y + mix(-0.64, 0, aim), SCREEN_Z)
+    camera.lookAt(0.4 * (1 - aim), SCREEN_Y + mix(-0.64, 0, aim), SCREEN_Z)
 
     const uiOpacity = 1 - T.MathUtils.smootherstep(progress, 0, 0.25)
     tools.style.opacity = uiOpacity
@@ -1577,6 +1725,7 @@ function studio() {
       if (changing) request()
     }
     steamFrame(now)
+    deckFrame(dt)
     // Update animated window scene at ~24 fps (pauses when zoomed in, hidden, or reduced motion)
     if (shouldAnimateWindow() && now - winLastDraw >= WIN_FRAME_MS - 2) {
       drawWindowScene(now, true)
@@ -1627,6 +1776,8 @@ function studio() {
           document.querySelector('#sleep').classList.contains('idle')
         )
           document.querySelector('#sleep').hidden = true
+        if (musicRequested) window.show('Music')
+        musicRequested = false
         if (recruit) window.show('Recruiter')
         recruit = false
         if (!reduced.matches)
@@ -1656,6 +1807,7 @@ function studio() {
 
   function startZoom(targetGoal, opts = {}) {
     if (contextLost) return
+    tip.hidden = true
     if (opts.recruiter) recruit = true
     if (goal === targetGoal && (zoom || progress === targetGoal)) return
 
@@ -1664,6 +1816,7 @@ function studio() {
     }
     goal = targetGoal
     if (targetGoal === 0) {
+      musicRequested = false
       recruit = false
       if (liveMode) applyInteractive(false)
     }
@@ -1732,12 +1885,34 @@ function studio() {
     return pointInQuad(clientX, clientY, lastQuad, pad)
   }
 
+  function openDeck() {
+    if (!active || zoom || progress !== 0) return
+    musicRequested = true
+    startZoom(1, { pin: true })
+  }
+  const tip = document.createElement('div')
+  tip.id = 'deckHint'
+  tip.hidden = true
+  document.body.append(tip)
+  canvas.addEventListener('pointerleave', () => (tip.hidden = true))
+  canvas.addEventListener('pointerdown', () => (tip.hidden = true))
   // Crossing the display edge must never close a focused application.
   canvas.addEventListener('pointermove', (e) => {
     if (!active || progress > 0 || drag || zoom || e.pointerType === 'touch')
       return
+    const target = hitDesk(e)
+    tip.hidden = !onDeck(target)
+    if (!tip.hidden) {
+      tip.textContent = transport(target)
+        ? window.vinylTrack?.playing() || window.studioAudio?.playing()
+          ? 'Pause record'
+          : 'Play record'
+        : 'Open Music'
+      tip.style.left = Math.min(innerWidth - 155, e.clientX + 15) + 'px'
+      tip.style.top = Math.max(4, e.clientY - 42) + 'px'
+    }
     canvas.style.cursor =
-      hitLamp(e) || hitDesk(e)
+      hitLamp(e) || target
         ? 'pointer'
         : isOverMonitor(e.clientX, e.clientY)
           ? 'zoom-in'
@@ -1769,7 +1944,11 @@ function studio() {
   canvas.onpointerup = (e) => {
     if (drag && Math.hypot(e.clientX - drag[0], e.clientY - drag[1]) < 8) {
       const target = hitDesk(e)
-      if (target === mouse || target === stripe) startZoom(1, { pin: true })
+      if (onDeck(target)) {
+        if (transport(target)) toggleRecord()
+        else openDeck()
+      } else if (target === mouse || target === stripe)
+        startZoom(1, { pin: true })
       else if (target) depress(target)
       else if (hitLamp(e)) toggleLamp()
       else if (!liveMode || isOverMonitor(e.clientX, e.clientY, 18)) {
@@ -1847,6 +2026,21 @@ function studio() {
     'keydown',
     (e) => {
       if (document.body.classList.contains('bios-active')) return
+      if (
+        active &&
+        !zoom &&
+        progress === 0 &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        !e.repeat &&
+        e.key.toLowerCase() === 'm'
+      ) {
+        e.preventDefault()
+        e.stopPropagation()
+        openDeck()
+        return
+      }
       if (liveMode) {
         if (e.key === 'Enter' && !interactive && e.target === document.body) {
           startZoom(1, { pin: true })
@@ -1876,6 +2070,7 @@ function studio() {
           startZoom(1, { pin: true })
         if (e.key === 'Escape') {
           if (zoom) {
+            musicRequested = false
             goal = 1 - goal
             recruit = false
             previous = performance.now()
