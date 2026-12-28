@@ -1317,3 +1317,17 @@ section[aria-label='Contact'] {
     margin-left: 0;
   }
 }
+
+/* The real pointer is only hidden over the simulated screen. */
+body { cursor:auto }
+#screen-pointer {
+  position:absolute;left:52%;top:48%;width:18px;height:24px;
+  max-width:none;pointer-events:none;user-select:none;z-index:3000001;
+  image-rendering:pixelated;display:none;
+}
+@media (any-pointer:fine) {
+  main.pixel-pointer,main.pixel-pointer * {cursor:none!important}
+  .pixel-pointer #screen-pointer {display:block}
+}
+
+main[inert] #screen-pointer { display:none }

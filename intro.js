@@ -43,15 +43,22 @@
     [392.0, 0, 329.63, 261.63, 0, 246.94, 261.63, 0],
   ]
 
+  // The room sets main.inert while the desktop is out of focus.
+  const display = document.querySelector('main')
+  const roomGain = 0.34
+  const desktopGain = roomGain * 0.25
+  new MutationObserver(() => applyGain(0.32)).observe(display, {
+    attributes: true, attributeFilter: ['inert'],
+  })
   function targetGain() {
     if (muted || pausedBySystem || ducked || document.hidden) return 0
-    return 0.34
+    return display.inert ? roomGain : desktopGain
   }
 
-  function applyGain() {
+  function applyGain(smoothing = 0.08) {
     if (!masterGain || !ctx) return
     masterGain.gain.cancelScheduledValues(ctx.currentTime)
-    masterGain.gain.setTargetAtTime(targetGain(), ctx.currentTime, 0.08)
+    masterGain.gain.setTargetAtTime(targetGain(), ctx.currentTime, smoothing)
   }
 
   function ensureAudio() {

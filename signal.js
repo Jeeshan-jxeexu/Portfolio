@@ -55,3 +55,36 @@
   reduced.addEventListener('change',refresh)
   refresh()
 })()
+
+// Keep the pointer sprite inside the CRT, even during captured window drags.
+;(() => {
+  const display = document.querySelector('main')
+  const pointer = document.createElement('img')
+  pointer.src = 'cursor.svg'
+  pointer.id = 'screen-pointer'
+  pointer.alt = ''
+  pointer.draggable = false
+  display.append(pointer)
+  if (matchMedia('(pointer:fine)').matches) display.classList.add('pixel-pointer')
+  let lastPoint
+  function point(e) {
+    if (e.pointerType !== 'mouse' || display.inert) return
+    lastPoint = { clientX:e.clientX, clientY:e.clientY, pointerType:'mouse' }
+    const bounds = display.getBoundingClientRect()
+    const x = Math.min(bounds.width - 18, Math.max(0,e.clientX - bounds.left - 1))
+    const y = Math.min(bounds.height - 24, Math.max(0,e.clientY - bounds.top - 1))
+    pointer.style.left = x+'px'
+    pointer.style.top = y+'px'
+    display.classList.add('pixel-pointer')
+  }
+  for (const event of ['pointerenter','pointermove','pointerdown']) display.addEventListener(event,point,true)
+  function align() {
+    if(lastPoint && !display.inert) point(lastPoint)
+  }
+  window.addEventListener('resize',align)
+  new ResizeObserver(align).observe(display)
+  new MutationObserver(align).observe(display,{attributes:true,attributeFilter:['inert']})
+  display.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='touch')display.classList.remove('pixel-pointer')
+  })
+})()
