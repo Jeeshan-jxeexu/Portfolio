@@ -135,7 +135,20 @@ function move(w, x, y) {
 }
 function hide(w, close) {
   if (!w) return
-  w.hidden = true
+  if (close && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
+    w.exitAnimation?.cancel()
+    w.exitAnimation = w.animate(
+      [
+        { opacity: 1, transform: 'scale(1)' },
+        { opacity: 0, transform: 'scale(.95)' },
+      ],
+      { duration: 145, easing: 'ease-in' },
+    )
+    w.exitAnimation.onfinish = () => {
+      w.hidden = true
+      w.exitAnimation = null
+    }
+  } else w.hidden = true
   if (close && w.querySelector('audio')) w.querySelector('audio').pause()
 }
 function show(n) {
@@ -157,7 +170,31 @@ function show(n) {
   if (n === 'Close') return hide(current, true)
   if (n === 'Minimize') return hide(current)
   if (n === 'Zoom') {
-    current?.classList.toggle('big')
+    if (current) {
+      const before = current.getBoundingClientRect()
+      current.classList.toggle('big')
+      const after = current.getBoundingClientRect()
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        current.animate(
+          [
+            {
+              transformOrigin: 'top left',
+              transform:
+                'translate(' +
+                (before.left - after.left) +
+                'px,' +
+                (before.top - after.top) +
+                'px) scale(' +
+                before.width / after.width +
+                ',' +
+                before.height / after.height +
+                ')',
+            },
+            { transformOrigin: 'top left', transform: 'none' },
+          ],
+          { duration: 210, easing: 'ease-out' },
+        )
+    }
     return
   }
   if (n === 'List' || n === 'Icons') {
@@ -167,6 +204,8 @@ function show(n) {
   }
   if (windows.has(n)) {
     const w = windows.get(n)
+    w.exitAnimation?.cancel()
+    w.exitAnimation = null
     w.hidden = false
     front(w)
     if (!w.classList.contains('big')) move(w, w.offsetLeft, w.offsetTop)
@@ -266,6 +305,7 @@ document.onclick = (e) => {
       'Power',
     ],
   }
+  if (!commands[btn.textContent]) return
   menu.innerHTML = commands[btn.textContent]
     .map((n) => '<button data-go="' + n + '">' + n + '</button>')
     .join('')
@@ -287,75 +327,6 @@ window.onresize = () =>
       move(w, w.offsetLeft, w.offsetTop)
   })
 const apps = {
-  Music(a) {
-    a.innerHTML =
-      '<label>Choose local audio files<input type="file" accept="audio/*" multiple></label><output></output><audio controls></audio><button class="action">Previous</button><button class="action">Next</button>'
-    const audio = a.querySelector('audio'),
-      input = a.querySelector('input'),
-      buttons = a.querySelectorAll('button')
-    let i = 0,
-      url
-    function play(index) {
-      const files = input.files
-      if (!files.length) return input.click()
-      i = (index + files.length) % files.length
-      if (url) URL.revokeObjectURL(url)
-      audio.src = url = URL.createObjectURL(files[i])
-      a.querySelector('output').textContent = files[i].name
-      audio
-        .play()
-        .catch(
-          () =>
-            (a.querySelector('output').textContent =
-              'Press play or choose another audio file.'),
-        )
-    }
-    const playlist = document.createElement('div')
-    a.append(playlist)
-    input.onchange = () => {
-      playlist.replaceChildren()
-      Array.from(input.files).forEach((f, j) => {
-        const b = document.createElement('button')
-        b.className = 'action'
-        b.textContent = j + 1 + '. ' + f.name
-        b.onclick = () => play(j)
-        playlist.append(b)
-      })
-      if (input.files.length) play(0)
-      else {
-        audio.pause()
-        audio.removeAttribute('src')
-        audio.load()
-        if (url) URL.revokeObjectURL(url)
-        a.querySelector('output').textContent = ''
-      }
-    }
-    const cassette = document.createElement('div')
-    cassette.className = 'cassette'
-    cassette.innerHTML =
-      '<b>JD &nbsp; / &nbsp; STEREO</b><div><i></i><i></i></div>'
-    a.prepend(cassette)
-    audio.onplay = () => {
-      cassette.classList.add('playing')
-      window.studioAudio?.duck(true)
-    }
-    audio.onpause = () => {
-      cassette.classList.remove('playing')
-      window.studioAudio?.duck(false)
-    }
-    audio.onended = () => {
-      cassette.classList.remove('playing')
-      window.studioAudio?.duck(false)
-      play(i + 1)
-    }
-    audio.ontimeupdate = () =>
-      cassette.style.setProperty(
-        '--progress',
-        ((audio.currentTime / audio.duration) * 100 || 0) + '%',
-      )
-    buttons[0].onclick = () => play(i - 1)
-    buttons[1].onclick = () => play(i + 1)
-  },
   Notes(a) {
     a.innerHTML =
       '<label>Local scratchpad<textarea></textarea></label><button class="action">Move to Trash</button>'

@@ -537,12 +537,16 @@ apps.Contact = (a) => {
     const email = form.email.value.trim()
     const company = form.company.value.trim()
     const message = form.message.value.trim()
-    const subject = 'Portfolio message from ' + name + (company ? ' (' + company + ')' : '')
+    const subject =
+      'Portfolio message from ' + name + (company ? ' (' + company + ')' : '')
     const body =
-      'Name: ' + name +
-      '\nEmail: ' + email +
+      'Name: ' +
+      name +
+      '\nEmail: ' +
+      email +
       (company ? '\nCompany: ' + company : '') +
-      '\n\n' + message
+      '\n\n' +
+      message
     location.href =
       'mailto:dsjeeshan@gmail.com?subject=' +
       encodeURIComponent(subject) +
@@ -569,8 +573,8 @@ apps.Ask = (a) => {
   const output = a.querySelector('p'),
     sources = a.querySelector('div')
   output.textContent =
-    location.protocol === 'file:'
-      ? 'Offline keyword search. Run server.py to use local AI.'
+    location.port !== '8787'
+      ? 'Search the portfolio or choose a suggested question.'
       : 'Local AI with keyword fallback.'
   a.querySelector('form').onsubmit = async (e) => {
     e.preventDefault()
@@ -609,7 +613,8 @@ apps.Ask = (a) => {
         const div = document.createElement('div')
         div.innerHTML = pages[n]
         div.querySelectorAll('button').forEach((b) => b.remove())
-        const text = n + ' — ' + div.textContent
+        div.querySelectorAll('h2,hr,br,p,a').forEach((el) => el.after(' '))
+        const text = n + ' — ' + div.textContent.trim()
         return {
           n,
           text,
@@ -617,15 +622,26 @@ apps.Ask = (a) => {
         }
       })
       .sort((x, y) => y.score - x.score)
+    const intent = [
+      [/rag|pdf|project|build|built|work sample/i, 'Projects'],
+      [/python|language|skill|stack|tools/i, 'Skills'],
+      [/study|college|school|degree|cgpa|graduate|education/i, 'Education'],
+      [/email|reach|contact|hire|linkedin/i, 'Contact'],
+      [/experience|ambassador/i, 'Experience'],
+      [/who is|introduce/i, 'Welcome'],
+    ].find(([pattern]) => pattern.test(question))
+    if (intent) docs.find((d) => d.n === intent[1]).score += 4
+    docs.sort((a, b) => b.score - a.score)
     const found = docs.filter((d) => d.score).slice(0, 3)
-    if (!words.length) found.push(docs.find((d) => d.n === 'Welcome'))
+    if (!words.length && !found.length)
+      found.push(docs.find((d) => d.n === 'Welcome'))
     sources.innerHTML = found.map((d) => action(d.n)).join('')
     if (!found.length) {
       output.textContent =
         'No matching section. Try projects, education or Python.'
       return
     }
-    const fallback = 'Keyword match · ' + found[0].text
+    const fallback = found[0].text
     if (
       !['127.0.0.1', 'localhost'].includes(location.hostname) ||
       location.port !== '8787'

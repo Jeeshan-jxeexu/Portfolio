@@ -6,7 +6,7 @@ Extract the folder, open it in Antigravity and open index.html in a browser. No 
 
 - File → Ask searches the portfolio. Press / to find a section or ~ for Terminal. Type help for commands.
 - Special → Games includes Memory and Tic-tac-toe. Scroll down for the other games. Use arrows or buttons. Click inside a game to restore keyboard focus.
-- Special → Music plays files selected on this device. The reels indicate playback and the strip tracks progress.
+- Special → Music plays files selected on this device. Drop audio files into the player to build a queue. Minimize it for compact controls.
 - View → Preferences changes wallpaper, brightness, CRT, sounds, double-click, the pet and the screensaver. Drag desktop icons to move them. Window restores hidden windows. Reset layout reloads the page.
 - Click Pixel for tips. Power sleeps the simulated desktop. Click again to start.
 - Guestbook entries, scratchpad, Trash, scores and settings use browser storage where available. No shared guestbook or uploads. File mode and server mode have different storage. Do not enter sensitive information.
@@ -17,7 +17,7 @@ Extract the folder, open it in Antigravity and open index.html in a browser. No 
 
 With Python 3 and Ollama running locally with llama3.2 installed, run `python server.py` (or `py server.py` on Windows). Visit http://127.0.0.1:8787 and use File → Ask. Stop the server with Ctrl+C. PORTFOLIO_MODEL can select another installed Ollama model.
 
-This optional demo ranks portfolio excerpts by keywords and sends matching text plus the question to local Ollama. It is separate from JeeRAG. Answers can be incorrect. Check the linked sections. If Ollama is unavailable, it displays keyword matches. Keep the server local. For static hosting use only HTML, CSS, JS, SVG, font, license and resume.pdf.
+This optional demo ranks portfolio excerpts by keywords and sends matching text plus the question to local Ollama. It is separate from JeeRAG. Answers can be incorrect. Check the linked sections. If Ollama is unavailable, it displays keyword matches. Keep the server local. For static hosting use only HTML, CSS, JS, WebP, SVG, font, license and resume.pdf.
 
 ## Editing
 
@@ -34,22 +34,12 @@ Edit room-source.js for 3D changes. To regenerate room.js in the Antigravity ter
 
 No install is needed to view the included build. Include room.js and THREE-LICENSE.txt in static deployments.
 
-## Studio Pro update
+## Daylight edition
 
-Extract the entire Studio-Pro folder before opening index.html. Open desktop.html for a lightweight version that skips the room. Both launchers work offline for the core portfolio. Keep the previous version separately if you made local edits.
+Use Skip intro or Escape during the memory test, then START. The top right Day / Night switch blends the sky and room lighting and resets the lamp. Use Lamp for a manual override. Auto sky gives clear days and rainy nights. Click it to cycle through Clear, Rain and Auto sky. This is simulated weather. On the standalone desktop use the sun or moon beside the clock for a lighting tint. The separate half-circle changes the desktop theme.
 
-The 3D screen shows a rendered welcome card. Click the monitor or Enter desktop for the interactive desktop. Choose Room for the reverse transition. The desktop stays mounted, so open apps retain their state. Escape during the transition reverses direction. The system reduced-motion preference disables camera travel. If WebGL is unavailable, index.html opens the desktop directly.
+Click a key or type in the room to depress a keycap. Click the mouse or monitor to enter the desktop. Escape reverses camera travel. The background track fades to a quarter of its room gain while you use the desktop. Pixel reacts to clicks and music.
 
-### Verification scope
+Projects includes an editable keyword retrieval demo and a binary search demonstration. File → Ask offers suggested questions. The hosted edition uses local text matching. See Optional local answers above for Ollama.
 
-Chromium checks covered desktop and portrait navigation, the lamp, room reentry, recruiter mode, reduced motion, the desktop-only route, local keyword fallback, local audio loading, terminal, note recovery, selected games, invalid persisted settings and the WebGL-disabled path. The live Ollama model, external mail handler and GitHub availability depend on your environment. Files opened from a new folder may have separate browser storage.
-
-## Studio CRT
-Open index.html for the 3D room or desktop.html for the desktop alone. Keep evening.webp, night.webp and signal.js with the other assets. The outer background uses still renders of the same scene. Changing the lamp in the 3D room selects the corresponding view.
-
-View → Preferences includes Sea glass and Classic wallpapers, CRT scanlines and a separate CRT glitch and grain option. Reduced motion disables glitch bursts. The effect pauses during text entry.
-
-## BIOS intro & background music
-Opening index.html launches a retro BIOS/POST boot sequence (`intro.js`). Choose **START** (or press `Enter`) to power on the 3D studio with procedural Web Audio ambient music, or **Start muted** to enter silently. Use the `♪ On / Off` button in the 3D room bar or `♪` in the desktop menu bar to toggle music anytime; the preference is saved locally and automatically ducks when playing audio inside Special → Music or sleeping via Power.
-
-The 3D monitor glass now displays a smooth horizontal CRT tracking effect synced to the CRT glitch preference and `prefers-reduced-motion`.
+studio.js contains the player, Pixel interactions, retrieval demo and fallback lighting. intro.js controls startup and audio. signal.js handles CRT effects. Keep all assets in the extracted folder.

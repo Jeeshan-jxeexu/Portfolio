@@ -44,10 +44,23 @@ function quadToMatrix3d(w, h, p0, p1, p2, p3) {
   for (let i = 0; i < 9; i++) t[i] /= k
   return (
     'matrix3d(' +
-    t[0].toFixed(6) + ',' + t[3].toFixed(6) + ',0,' + t[6].toFixed(8) + ',' +
-    t[1].toFixed(6) + ',' + t[4].toFixed(6) + ',0,' + t[7].toFixed(8) + ',' +
+    t[0].toFixed(6) +
+    ',' +
+    t[3].toFixed(6) +
+    ',0,' +
+    t[6].toFixed(8) +
+    ',' +
+    t[1].toFixed(6) +
+    ',' +
+    t[4].toFixed(6) +
+    ',0,' +
+    t[7].toFixed(8) +
+    ',' +
     '0,0,1,0,' +
-    t[2].toFixed(3) + ',' + t[5].toFixed(3) + ',0,1)'
+    t[2].toFixed(3) +
+    ',' +
+    t[5].toFixed(3) +
+    ',0,1)'
   )
 }
 function pointInQuad(px, py, q, pad = 0) {
@@ -83,7 +96,12 @@ function pointInQuad(px, py, q, pad = 0) {
 }
 
 function studio() {
-  const renderer = new T.WebGLRenderer({ antialias: true, alpha: false })
+  const surface = document.createElement('canvas')
+  const config = { antialias: true, alpha: false }
+  const context =
+    surface.getContext('webgl2', config) || surface.getContext('webgl', config)
+  if (!context) return
+  const renderer = new T.WebGLRenderer({ canvas: surface, context, ...config })
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(39, 1, 0.1, 65)
   const canvas = renderer.domElement
@@ -166,7 +184,7 @@ function studio() {
     scene.add(l)
     return l
   }
-  light(5, 5, -1, 0x797dff, 55, 12)
+  const fillLight = light(5, 5, -1, 0x797dff, 55, 12)
   light(0, 2, 1.7, 0xd3e1ff, 3, 5)
   // Desk and the evening skyline
   box(0, -0.22, 0.42, 18, 0.44, 8.2, walnut, 0.1)
@@ -222,7 +240,7 @@ function studio() {
     grad.addColorStop(0.28, '#171f4f')
     grad.addColorStop(0.52, '#413275')
     grad.addColorStop(0.74, '#804c86')
-    grad.addColorStop(0.90, '#d88296')
+    grad.addColorStop(0.9, '#d88296')
     grad.addColorStop(1.0, '#f4b6a4')
     g.fillStyle = grad
     g.fillRect(0, 0, WIN_W, WIN_H)
@@ -246,10 +264,14 @@ function studio() {
   const stars = []
   for (let i = 0; i < 165; i++) {
     const tier = winRand()
-    const r = tier > 0.93 ? 2.4 + winRand() * 1.0 : tier > 0.65 ? 1.4 + winRand() * 0.7 : 0.7 + winRand() * 0.6
+    const r =
+      tier > 0.93
+        ? 2.4 + winRand() * 1.0
+        : tier > 0.65
+          ? 1.4 + winRand() * 0.7
+          : 0.7 + winRand() * 0.6
     const tint = winRand()
-    const color =
-      tint > 0.78 ? '#cfe4ff' : tint > 0.55 ? '#fff2cf' : '#ffffff'
+    const color = tint > 0.78 ? '#cfe4ff' : tint > 0.55 ? '#fff2cf' : '#ffffff'
     stars.push({
       x: -PAD_X + winRand() * (WIN_W + PAD_X * 2),
       y: winRand() * WIN_H * 0.68,
@@ -341,7 +363,12 @@ function studio() {
         const sh = 12 + Math.floor(winRand() * 20)
         g.fillRect(x + Math.round((bw - sw) / 2), topY - sh, sw, sh + 1)
         if (winRand() > 0.45) {
-          g.fillRect(x + Math.round(bw / 2) - 1, topY - sh - 18 - winRand() * 22, 2, 42)
+          g.fillRect(
+            x + Math.round(bw / 2) - 1,
+            topY - sh - 18 - winRand() * 22,
+            2,
+            42,
+          )
         }
       } else if (roof > 0.54 && bw >= 28) {
         g.beginPath()
@@ -368,7 +395,8 @@ function studio() {
         x >= LAYER_W * 0.78 &&
         x <= LAYER_W * 0.92
       if (winRand() > 0.68 || isHeroBeacon) {
-        const ax = x + Math.round(bw * (isHeroBeacon ? 0.5 : 0.25 + winRand() * 0.5))
+        const ax =
+          x + Math.round(bw * (isHeroBeacon ? 0.5 : 0.25 + winRand() * 0.5))
         const ah = isHeroBeacon ? 78 : 18 + Math.floor(winRand() * 38)
         g.fillRect(ax - 1, topY - ah, 2, ah + 1)
         if (isHeroBeacon) {
@@ -393,7 +421,9 @@ function studio() {
           const isCyan = winRand() > 0.68
           const color = isCyan
             ? cfg.cyanPalette[Math.floor(winRand() * cfg.cyanPalette.length)]
-            : cfg.yellowPalette[Math.floor(winRand() * cfg.yellowPalette.length)]
+            : cfg.yellowPalette[
+                Math.floor(winRand() * cfg.yellowPalette.length)
+              ]
           if (lit) {
             g.fillStyle = color
             g.fillRect(wx, wy, cfg.winW, cfg.winH)
@@ -540,6 +570,18 @@ function studio() {
   let winLastDraw = 0
   let winSimTime = 0
   let winTimer = 0
+  let daylight = read('sky') === 'day' ? 1 : 0,
+    destination = daylight
+  let weather = read('weather') || 'auto',
+    skyDirty = true
+  const morning = wg.createLinearGradient(0, 0, 0, WIN_H)
+  morning.addColorStop(0, '#458fd0')
+  morning.addColorStop(0.52, '#a1d9ec')
+  morning.addColorStop(1, '#fff0c1')
+  function rainLevel() {
+    return weather === 'auto' ? 1 - daylight : weather === 'rain' ? 1 : 0
+  }
+
   let winLastReal = 0
 
   function drawWindowScene(now, animate) {
@@ -551,17 +593,24 @@ function studio() {
     if (animate) winSimTime += dt
 
     // Camera-driven parallax offset (normalized gently from hero desk angle)
-    const parX = T.MathUtils.clamp((camera.position.x - 2.2) * 5.2, -PAD_X * 0.9, PAD_X * 0.9)
+    const parX = T.MathUtils.clamp(
+      (camera.position.x - 2.2) * 5.2,
+      -PAD_X * 0.9,
+      PAD_X * 0.9,
+    )
     const parY = T.MathUtils.clamp((camera.position.y - 4.8) * 2.4, -14, 14)
 
     // 1. Sky
     wg.drawImage(skyCanvas, 0, 0)
 
+    wg.save()
+    wg.globalAlpha = 1 - daylight
     // 2. Stars (subtle parallax + slow twinkle)
     for (const s of stars) {
       let a = s.baseAlpha
       if (animate && s.twinkle) {
-        a *= 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(winSimTime * s.speed + s.phase))
+        a *=
+          0.45 + 0.55 * (0.5 + 0.5 * Math.sin(winSimTime * s.speed + s.phase))
       }
       const sx = s.x - parX * 0.08
       const sy = s.y + parY * 0.06
@@ -625,6 +674,23 @@ function studio() {
       WIN_H * 0.28 - 130 + parY * 0.1,
     )
 
+    wg.restore()
+    if (daylight > 0) {
+      wg.save()
+      wg.globalAlpha = daylight
+      wg.fillStyle = morning
+      wg.fillRect(0, 0, WIN_W, WIN_H)
+      const sx = WIN_W * 0.57 - parX * 0.14,
+        sy = WIN_H * (0.43 - 0.16 * daylight)
+      const sun = wg.createRadialGradient(sx, sy, 0, sx, sy, 175)
+      sun.addColorStop(0, '#ffffe9')
+      sun.addColorStop(0.27, '#fffbd0')
+      sun.addColorStop(0.285, '#ffe4a188')
+      sun.addColorStop(1, '#fff8da00')
+      wg.fillStyle = sun
+      wg.fillRect(0, 0, WIN_W, WIN_H)
+      wg.restore()
+    }
     // 5. Slow thin drifting clouds
     for (const c of clouds) {
       if (animate) {
@@ -644,8 +710,24 @@ function studio() {
       wg.fillStyle = cg
       wg.beginPath()
       wg.ellipse(cx, cy, c.w * 0.5, c.h * 0.55, 0, 0, Math.PI * 2)
-      wg.ellipse(cx - c.w * 0.24, cy + 4, c.w * 0.34, c.h * 0.42, 0, 0, Math.PI * 2)
-      wg.ellipse(cx + c.w * 0.26, cy + 3, c.w * 0.3, c.h * 0.38, 0, 0, Math.PI * 2)
+      wg.ellipse(
+        cx - c.w * 0.24,
+        cy + 4,
+        c.w * 0.34,
+        c.h * 0.42,
+        0,
+        0,
+        Math.PI * 2,
+      )
+      wg.ellipse(
+        cx + c.w * 0.26,
+        cy + 3,
+        c.w * 0.3,
+        c.h * 0.38,
+        0,
+        0,
+        Math.PI * 2,
+      )
       wg.fill()
     }
 
@@ -683,7 +765,9 @@ function studio() {
     // Blinking red aviation beacon on one near tower
     const bx = nearX + beaconTower.x
     const by = cityY + parY * 0.35 + beaconTower.y
-    const blink = animate ? Math.pow(0.5 + 0.5 * Math.sin(winSimTime * 2.8), 3) : 0.85
+    const blink = animate
+      ? Math.pow(0.5 + 0.5 * Math.sin(winSimTime * 2.8), 3)
+      : 0.85
     if (blink > 0.08) {
       const bg = wg.createRadialGradient(bx, by, 0, bx, by, 18)
       bg.addColorStop(0, `rgba(255, 50, 62, ${0.95 * blink})`)
@@ -699,8 +783,14 @@ function studio() {
       wg.fill()
     }
 
+    wg.fillStyle = 'rgba(171,210,223,' + daylight * 0.32 + ')'
+    wg.fillRect(0, 0, WIN_W, WIN_H)
+    wg.fillStyle = 'rgba(33,47,85,' + rainLevel() * 0.16 + ')'
+    wg.fillRect(0, 0, WIN_W, WIN_H)
+    wg.save()
+    wg.globalAlpha = rainLevel()
     // 7. Light rain on the glass (diagonal streaks + clinging beads)
-    if (animate) {
+    if (animate && rainLevel() > 0) {
       wg.lineWidth = 1.1
       for (const d of rain) {
         d.y += d.speed * dt
@@ -731,6 +821,7 @@ function studio() {
       }
     }
 
+    wg.restore()
     winTex.needsUpdate = true
   }
   function shouldAnimateWindow() {
@@ -800,6 +891,14 @@ function studio() {
     g.font = 'bold 94px monospace'
     g.fillText('JDS / 01', 145, 126)
   })
+  const keycaps = new Map()
+  const codes = [
+    'Escape Digit1 Digit2 Digit3 Digit4 Digit5 Digit6 Digit7 Digit8 Digit9 Digit0 Minus Equal Backspace Delete',
+    'Tab KeyQ KeyW KeyE KeyR KeyT KeyY KeyU KeyI KeyO KeyP BracketLeft BracketRight Backslash Home',
+    'CapsLock KeyA KeyS KeyD KeyF KeyG KeyH KeyJ KeyK KeyL Semicolon Quote Enter End PageUp',
+    'ShiftLeft KeyZ KeyX KeyC KeyV KeyB KeyN KeyM Comma Period Slash ShiftRight ArrowUp Insert PageDown',
+    'ControlLeft MetaLeft AltLeft Space - - - - - - AltRight ControlRight ArrowLeft ArrowDown ArrowRight',
+  ].map((r) => r.split(' '))
   // Mechanical keyboard, pad, mouse and cable
   box(-0.16, 0.037, 2.26, 7.48, 0.055, 3.62, 0x353549, 0.026)
   box(-0.46, 0.16, 2.33, 4.84, 0.24, 1.78, ivory, 0.08)
@@ -807,7 +906,7 @@ function studio() {
     for (let j = 0; j < 15; j++) {
       if (row === 4 && j > 3 && j < 10) continue
       const wide = row === 4 && j === 3
-      box(
+      const cap = box(
         -2.59 + (j + (wide ? 3 : 0)) * 0.303,
         0.333,
         1.735 + row * 0.295,
@@ -817,6 +916,7 @@ function studio() {
         !row && !j ? 0xeb7053 : j === 14 || j === 0 || row === 4 ? lav : ivory,
         0.036,
       )
+      keycaps.set(codes[row][j], cap)
     }
   function cord(points) {
     mesh(
@@ -841,7 +941,7 @@ function studio() {
   ])
   const mouse = mesh(new T.SphereGeometry(1, 28, 16), ivory, 2.7, 0.16, 2.38)
   mouse.scale.set(0.38, 0.23, 0.59)
-  box(2.7, 0.38, 2.23, 0.037, 0.04, 0.18, metal)
+  const stripe = box(2.7, 0.38, 2.23, 0.037, 0.04, 0.18, metal)
   // Articulated lamp
   const brass = 0xdaa15a
   tube(-4.3, 0.11, -0.83, 0.68, 0.72, 0.2, ink)
@@ -891,6 +991,45 @@ function studio() {
   tube(-3.7, 0.98, 1.39, 0.37, 0.37, 0.01, 0x381f21)
   mesh(new T.TorusGeometry(0.27, 0.075, 8, 24), 0xf3c684, -4.1, 0.55, 1.39)
 
+  // Wisps rise from the mug in local desk coordinates.
+  const steam = Array.from({ length: 3 }, (_, i) => {
+    const g = new T.BufferGeometry()
+    g.setAttribute(
+      'position',
+      new T.BufferAttribute(new Float32Array(3 * 20), 3),
+    )
+    const line = new T.Line(
+      g,
+      new T.LineBasicMaterial({
+        color: 0xfff6e3,
+        transparent: true,
+        opacity: 0.28,
+        depthWrite: false,
+      }),
+    )
+    line.frustumCulled = false
+    scene.add(line)
+    return line
+  })
+  function steamFrame(t) {
+    steam.forEach((line, i) => {
+      line.visible = !reduced.matches
+      const a = line.geometry.attributes.position
+      for (let k = 0; k < 20; k++) {
+        const r = k / 19
+        a.setXYZ(
+          k,
+          -3.85 +
+            0.15 * i +
+            Math.sin(t * 0.0018 - 6 * r + i) * (0.04 + 0.09 * r),
+          0.99 + r * (0.8 + 0.11 * i + 0.14 * Math.sin(t * 0.001 + i)),
+          1.37 + Math.cos(t * 0.001 + r * 5 + i) * 0.055,
+        )
+      }
+      a.needsUpdate = true
+      line.material.opacity = 0.24 + 0.13 * Math.sin(t * 0.002 + i * 2)
+    })
+  }
   // Screen geometry constants (exact 4:3 CRT glass aperture)
   const SCREEN_W = 3.936,
     SCREEN_H = 2.952,
@@ -898,9 +1037,9 @@ function studio() {
     SCREEN_Z = 0.102
   const screenCorners = [
     new T.Vector3(-SCREEN_W / 2, SCREEN_Y + SCREEN_H / 2, SCREEN_Z), // TL
-    new T.Vector3(SCREEN_W / 2, SCREEN_Y + SCREEN_H / 2, SCREEN_Z),  // TR
+    new T.Vector3(SCREEN_W / 2, SCREEN_Y + SCREEN_H / 2, SCREEN_Z), // TR
     new T.Vector3(-SCREEN_W / 2, SCREEN_Y - SCREEN_H / 2, SCREEN_Z), // BL
-    new T.Vector3(SCREEN_W / 2, SCREEN_Y - SCREEN_H / 2, SCREEN_Z),  // BR
+    new T.Vector3(SCREEN_W / 2, SCREEN_Y - SCREEN_H / 2, SCREEN_Z), // BR
   ]
 
   const desktop = document.querySelector('main'),
@@ -1006,7 +1145,7 @@ function studio() {
     veil = document.createElement('div')
   tools.id = 'roomTools'
   tools.innerHTML =
-    '<button>Enter desktop ↗</button><button>Lamp</button><button>Recruiter</button>'
+    '<button>Enter desktop</button><button>Lamp</button><button>Recruiter</button>'
   back.id = 'back'
   back.textContent = '‹ Room'
   hud.id = 'studioHud'
@@ -1032,6 +1171,7 @@ function studio() {
   }
   tickHudClock()
   setInterval(tickHudClock, 1000)
+  window.addEventListener('studio-sound', syncHudAudio)
   function syncHudAudio() {
     const m = window.studioAudio?.isMuted?.()
     hudMute.textContent = m ? '✕' : '♪'
@@ -1039,8 +1179,7 @@ function studio() {
   }
   hudMute.onclick = (e) => {
     e.stopPropagation()
-    const next = !window.studioAudio?.isMuted?.()
-    window.studioAudio?.setMuted?.(next)
+    window.studioAudio?.toggleMute()
     syncHudAudio()
   }
 
@@ -1065,8 +1204,6 @@ function studio() {
   const startsBehindIntro = document.body.classList.contains('bios-active')
   let active = true, // true when 3D scene is mounted and rendered
     interactive = false, // true when zoomed in and <main> accepts input
-    pinned = false, // true when explicitly entered via button/click/Enter
-    hoveringMonitor = false,
     x = 0,
     y = 0,
     dx = 0,
@@ -1094,6 +1231,108 @@ function studio() {
     ],
     projTmp = new T.Vector3()
 
+  const controls = document.createElement('div')
+  controls.id = 'skyTools'
+  controls.innerHTML =
+    '<button type="button" id="dayNight" aria-label="Daylight"><span>☀ Day</span><span>☾ Night</span></button><button id="weather" type="button"></button>'
+  document.body.append(controls)
+  const toggle = controls.firstElementChild,
+    weatherButton = controls.lastElementChild
+  let lampOn = !destination
+  const skyLight = new T.Color(0xbce8ff),
+    blue = new T.Color(0x797dff)
+  function updateSky() {
+    toggle.setAttribute('aria-pressed', String(!!destination))
+    toggle.title = destination ? 'Switch to night' : 'Switch to day'
+    weatherButton.textContent =
+      weather === 'auto' ? 'Auto sky' : weather === 'rain' ? 'Rain' : 'Clear'
+    weatherButton.title = 'Cycle weather: auto, clear, rain'
+    document.body.classList.toggle('daylight', !!destination)
+    document.body.classList.toggle('lamp-off', !lampOn)
+    tools.children[1].setAttribute('aria-pressed', String(lampOn))
+    skyDirty = true
+    request()
+  }
+  toggle.onclick = () => {
+    destination = 1 - destination
+    lampOn = !destination
+    save('sky', destination ? 'day' : 'night')
+    updateSky()
+  }
+  weatherButton.onclick = () => {
+    weather =
+      weather === 'auto' ? 'clear' : weather === 'clear' ? 'rain' : 'auto'
+    save('weather', weather)
+    updateSky()
+  }
+  function lighting(dt) {
+    const step = reduced.matches ? 1 : dt / 1650
+    daylight += T.MathUtils.clamp(destination - daylight, -step, step)
+    const d = daylight * daylight * (3 - 2 * daylight)
+    const lampTarget = lampOn ? 26 : 0
+    lamp.intensity += T.MathUtils.clamp(
+      lampTarget - lamp.intensity,
+      -step * 56,
+      step * 56,
+    )
+    bulb.material.color
+      .set(0x554c48)
+      .lerp(new T.Color(0xffde94), lamp.intensity / 26)
+    hemi.intensity = 0.78 + lamp.intensity * 0.018 + d * 1.12
+    key.intensity = 1 + lamp.intensity * 0.032 + d * (1.85 - rainLevel() * 0.55)
+    key.color.set(0xffdfb5).lerp(new T.Color(0xfff9e7), d)
+    fillLight.color.copy(blue).lerp(skyLight, d)
+    fillLight.intensity = 48 + d * 42
+    return (
+      Math.abs(destination - daylight) > 0.0001 ||
+      Math.abs(lamp.intensity - lampTarget) > 0.001
+    )
+  }
+  const releases = new Map()
+  function depress(cap) {
+    if (
+      !cap ||
+      !active ||
+      interactive ||
+      zoom ||
+      document.body.classList.contains('bios-active')
+    )
+      return
+    clearTimeout(releases.get(cap))
+    cap.position.y = 0.257
+    if (!cap.userData.normal) cap.userData.normal = cap.material
+    if (!cap.userData.down) cap.userData.down = mat(0x8cd6bf)
+    cap.material = cap.userData.down
+    request()
+    releases.set(
+      cap,
+      setTimeout(() => {
+        cap.material = cap.userData.normal
+        cap.position.y = 0.333
+        request()
+      }, 165),
+    )
+  }
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (!e.repeat) depress(keycaps.get(e.code))
+    },
+    true,
+  )
+  const surfaceRay = new T.Raycaster()
+  const caps = [...keycaps.values()]
+  function hitDesk(e) {
+    surfaceRay.setFromCamera(
+      new T.Vector2(
+        (e.clientX / innerWidth) * 2 - 1,
+        1 - (e.clientY / innerHeight) * 2,
+      ),
+      camera,
+    )
+    return surfaceRay.intersectObjects([...caps, mouse, stripe], false)[0]
+      ?.object
+  }
   function request() {
     if (!frame && active && !contextLost) frame = requestAnimationFrame(paint)
   }
@@ -1168,6 +1407,7 @@ function studio() {
   function enterCompactMode() {
     if (!liveMode && compact === true && rim.contains(desktop)) {
       drawCompactWelcome()
+      resize()
       return
     }
     liveMode = false
@@ -1213,7 +1453,13 @@ function studio() {
   function fitLiveDesktop() {
     const q = projectScreen()
     // At exact zoomed-in rest state, snap cleanly to scale-1 integer translate3d for razor-sharp text & 1:1 dragging
-    if (progress === 1 && goal === 1 && !flyActive && overview < 0.0005 && Math.abs(dolly) < 0.0005) {
+    if (
+      progress === 1 &&
+      goal === 1 &&
+      !flyActive &&
+      overview < 0.0005 &&
+      Math.abs(dolly) < 0.0005
+    ) {
       const tx = Math.round((innerWidth - deskW) / 2)
       const ty = Math.round((innerHeight - deskH) / 2)
       desktop.style.transform = 'translate3d(' + tx + 'px,' + ty + 'px,0)'
@@ -1229,7 +1475,11 @@ function studio() {
     camera.aspect = w / h
     camera.updateProjectionMatrix()
     renderer.setPixelRatio(
-      Math.min(1.45, devicePixelRatio, Math.sqrt(2200000 / (w * h))),
+      Math.min(
+        compact ? 1.2 : 1.45,
+        devicePixelRatio,
+        Math.sqrt(2200000 / (w * h)),
+      ),
     )
     renderer.setSize(w, h)
     if (liveMode) {
@@ -1243,7 +1493,7 @@ function studio() {
   function paint(now) {
     frame = 0
     if (!active || contextLost) return
-    const dt = Math.min(50, Math.max(0, now - previous))
+    const dt = Math.min(120, Math.max(0, now - previous))
     previous = now
 
     if (zoom) {
@@ -1277,7 +1527,11 @@ function studio() {
       dolly = mix(dolly, dollyGoal, follow)
       if (flyActive) {
         const ft = T.MathUtils.clamp((now - flyStart) / FLY_MS, 0, 1)
-        overview = mix(flyFrom, overviewGoal, T.MathUtils.smootherstep(ft, 0, 1))
+        overview = mix(
+          flyFrom,
+          overviewGoal,
+          T.MathUtils.smootherstep(ft, 0, 1),
+        )
         if (ft >= 1) {
           overview = overviewGoal
           flyActive = false
@@ -1289,8 +1543,7 @@ function studio() {
     }
 
     const k = T.MathUtils.smootherstep(progress, 0, 1)
-    const baseFar =
-      Math.max(11.3, 8.35 / camera.aspect) - SCREEN_Z + dolly
+    const baseFar = Math.max(11.3, 8.35 / camera.aspect) - SCREEN_Z + dolly
     const far = mix(baseFar, baseFar * 1.92, overview)
 
     const px = liveMode
@@ -1317,6 +1570,13 @@ function studio() {
     tools.style.pointerEvents = uiOpacity > 0.05 ? 'auto' : 'none'
     hud.style.pointerEvents = uiOpacity > 0.05 ? '' : 'none'
 
+    const changing = lighting(dt)
+    if (changing || skyDirty) {
+      drawWindowScene(now, shouldAnimateWindow())
+      skyDirty = changing
+      if (changing) request()
+    }
+    steamFrame(now)
     // Update animated window scene at ~24 fps (pauses when zoomed in, hidden, or reduced motion)
     if (shouldAnimateWindow() && now - winLastDraw >= WIN_FRAME_MS - 2) {
       drawWindowScene(now, true)
@@ -1397,7 +1657,6 @@ function studio() {
   function startZoom(targetGoal, opts = {}) {
     if (contextLost) return
     if (opts.recruiter) recruit = true
-    if (opts.pin !== undefined) pinned = opts.pin
     if (goal === targetGoal && (zoom || progress === targetGoal)) return
 
     if (targetGoal === 1 && !interactive) {
@@ -1405,7 +1664,6 @@ function studio() {
     }
     goal = targetGoal
     if (targetGoal === 0) {
-      pinned = false
       recruit = false
       if (liveMode) applyInteractive(false)
     }
@@ -1438,17 +1696,14 @@ function studio() {
       dolly = 0
       dollyGoal = 0
     }
+    cancelAnimationFrame(frame)
     paint(previous)
     request()
   }
 
   function toggleLamp() {
-    const on = !lamp.intensity
-    lamp.intensity = on ? 26 : 0
-    hemi.intensity = on ? 1.28 : 0.72
-    key.intensity = on ? 1.9 : 0.95
-    document.body.classList.toggle('lamp-off', !on)
-    bulb.material.color.set(on ? 0xffde94 : 0x554c48)
+    lampOn = !lampOn
+    updateSky()
     window.studioAudio?.sfx?.('switch')
     request()
   }
@@ -1477,63 +1732,28 @@ function studio() {
     return pointInQuad(clientX, clientY, lastQuad, pad)
   }
 
-  function isUiControl(target) {
-    return Boolean(
-      target?.closest?.('#roomTools, #studioHud, #back, #biosIntro'),
-    )
-  }
-
-  // Hover-to-zoom on desktop: moving onto monitor zooms in; moving off zooms out
-  window.addEventListener(
-    'pointermove',
-    (e) => {
-      if (!liveMode || contextLost) return
-      if (document.body.classList.contains('bios-active')) return
-      if (drag || e.buttons !== 0) return
-
-      if (isUiControl(e.target)) {
-        if (!zoom && progress === 0) canvas.style.cursor = 'default'
-        return
-      }
-
-      const pad = goal === 1 ? 6 : 0
-      const over = isOverMonitor(e.clientX, e.clientY, pad)
-
-      if (over !== hoveringMonitor) {
-        hoveringMonitor = over
-        if (over) {
-          if (e.pointerType !== 'touch') {
-            startZoom(1, { pin: pinned })
-          }
-        } else if (!pinned) {
-          // Do not yank away while user is actively typing in an input inside desktop
-          const typing = document.activeElement?.matches?.(
-            'input,textarea,select,[contenteditable]',
-          )
-          if (!typing || progress < 1) {
-            startZoom(0)
-          }
-        }
-      }
-
-      if (!zoom && progress === 0) {
-        canvas.style.cursor = hitLamp(e)
-          ? 'pointer'
-          : over
-            ? 'zoom-in'
-            : 'default'
-        if (!reduced.matches && active) {
-          if (Math.abs(dx) < 1 && Math.abs(dy) < 1) {
-            dx = e.clientX / innerWidth - 0.5
-            dy = 0.45 - (e.clientY / innerHeight) * 0.9
-            request()
-          }
-        }
-      }
-    },
-    true,
-  )
-
+  // Crossing the display edge must never close a focused application.
+  canvas.addEventListener('pointermove', (e) => {
+    if (!active || progress > 0 || drag || zoom || e.pointerType === 'touch')
+      return
+    canvas.style.cursor =
+      hitLamp(e) || hitDesk(e)
+        ? 'pointer'
+        : isOverMonitor(e.clientX, e.clientY)
+          ? 'zoom-in'
+          : 'default'
+    if (reduced.matches) return
+    const nx = e.clientX / innerWidth - 0.5,
+      ny = e.clientY / innerHeight - 0.5
+    mouse.position.x = stripe.position.x = 2.7 + nx * 0.67
+    mouse.position.z = 2.38 + ny * 0.53
+    stripe.position.z = mouse.position.z - 0.15
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) {
+      dx = nx * 0.55
+      dy = -ny * 0.38
+    }
+    request()
+  })
   canvas.onpointerdown = (e) => {
     if (zoom || e.button !== 0 || progress >= 1) return
     drag = [e.clientX, e.clientY, dx, dy]
@@ -1548,7 +1768,10 @@ function studio() {
   }
   canvas.onpointerup = (e) => {
     if (drag && Math.hypot(e.clientX - drag[0], e.clientY - drag[1]) < 8) {
-      if (hitLamp(e)) toggleLamp()
+      const target = hitDesk(e)
+      if (target === mouse || target === stripe) startZoom(1, { pin: true })
+      else if (target) depress(target)
+      else if (hitLamp(e)) toggleLamp()
       else if (!liveMode || isOverMonitor(e.clientX, e.clientY, 18)) {
         startZoom(1, { pin: true })
       }
@@ -1639,7 +1862,9 @@ function studio() {
           if (!interactive) {
             e.preventDefault()
             e.stopPropagation()
-            startZoom(1, { pin: true })
+            overviewGoal = 0
+            dx = dy = dollyGoal = 0
+            request()
             return
           }
         }
@@ -1655,7 +1880,10 @@ function studio() {
             recruit = false
             previous = performance.now()
             request()
-          } else startZoom(1, { pin: true })
+          } else {
+            dx = dy = dollyGoal = 0
+            request()
+          }
         }
         if (!['Tab', 'Enter', ' '].includes(e.key)) e.stopPropagation()
       }
@@ -1668,6 +1896,7 @@ function studio() {
     contextLost = true
     liveMode = false
     active = false
+    controls.remove()
     document.body.classList.remove('studio', 'studio-live')
     desktop.classList.remove('live-screen', 'interactive')
     desktop.style.width = ''
@@ -1709,6 +1938,7 @@ function studio() {
     }
   })
 
+  updateSky()
   // Initial mount
   syncHudAudio()
   if (compact) {
@@ -1717,6 +1947,7 @@ function studio() {
     enterLiveMode()
   }
   previous = performance.now()
+  cancelAnimationFrame(frame)
   paint(previous)
   scheduleWindow()
 }
@@ -1739,6 +1970,8 @@ if (!location.search.includes('desktop'))
     document.querySelector('#case').inert = false
     document.body.classList.remove('studio', 'studio-live')
     document
-      .querySelectorAll('#scene,#fadeScreen,#roomTools,#studioHud,#back')
+      .querySelectorAll(
+        '#scene,#fadeScreen,#roomTools,#studioHud,#back,#skyTools',
+      )
       .forEach((e) => e.remove())
   }

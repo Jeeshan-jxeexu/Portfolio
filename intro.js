@@ -48,7 +48,8 @@
   const roomGain = 0.34
   const desktopGain = roomGain * 0.25
   new MutationObserver(() => applyGain(0.32)).observe(display, {
-    attributes: true, attributeFilter: ['inert'],
+    attributes: true,
+    attributeFilter: ['inert'],
   })
   function targetGain() {
     if (muted || pausedBySystem || ducked || document.hidden) return 0
@@ -124,7 +125,14 @@
   }
 
   function scheduleBar() {
-    if (!ctx || ctx.state !== 'running' || document.hidden || pausedBySystem || muted || ducked)
+    if (
+      !ctx ||
+      ctx.state !== 'running' ||
+      document.hidden ||
+      pausedBySystem ||
+      muted ||
+      ducked
+    )
       return
     const nowT = ctx.currentTime + 0.05
     const chord = chords[bar % chords.length]
@@ -165,7 +173,14 @@
   }
 
   function startLoop() {
-    if (musicLoop || !musicStarted || document.hidden || pausedBySystem || muted || ducked)
+    if (
+      musicLoop ||
+      !musicStarted ||
+      document.hidden ||
+      pausedBySystem ||
+      muted ||
+      ducked
+    )
       return
     scheduleBar()
     musicLoop = setInterval(scheduleBar, barMs)
@@ -230,6 +245,7 @@
 
   // Expose lightweight controls for app.js (Music app) and extras.js (Power sleep)
   window.studioAudio = {
+    toggleMute,
     pause() {
       pausedBySystem = true
       stopLoop()
@@ -247,7 +263,13 @@
       ducked = Boolean(active)
       if (ducked) stopLoop()
       applyGain()
-      if (!ducked && musicStarted && !muted && !pausedBySystem && !document.hidden) {
+      if (
+        !ducked &&
+        musicStarted &&
+        !muted &&
+        !pausedBySystem &&
+        !document.hidden
+      ) {
         ensureAudio()
         startLoop()
       }
@@ -317,6 +339,7 @@
   }
 
   function syncSoundButtons() {
+    window.dispatchEvent(new Event('studio-sound'))
     const label = muted ? '♪ Off' : '♪ On'
     roomSoundBtn.textContent = label
     roomSoundBtn.setAttribute('aria-pressed', String(!muted))
@@ -363,7 +386,9 @@
     '<div class="bios-post" id="biosPost">' +
     '<div class="bios-header-grid">' +
     '<div>D Silva,<br>Jeeshan Inc.</div>' +
-    '<div>Released: ' + today + '<br>JDSBIOS (C)2026 Jeeshan D Silva Inc.,</div>' +
+    '<div>Released: ' +
+    today +
+    '<br>JDSBIOS (C)2026 Jeeshan D Silva Inc.,</div>' +
     '</div>' +
     '<p class="bios-gap">JDS S13 2024-2026 Special UC131S</p>' +
     '<p class="bios-tight">JDS Showcase(tm) XX 113<br>Checking RAM : <span id="biosRam">0</span> OK</p>' +
@@ -371,7 +396,7 @@
     '<div class="bios-res" id="biosRes"></div>' +
     '<div class="bios-cursor bios-post-cursor" aria-hidden="true">_</div>' +
     '<div class="bios-post-foot">' +
-    'Press <strong>DEL</strong> to enter SETUP , <strong>ESC</strong> to skip memory test<br>' +
+    'Press <strong>ESC</strong> to skip the memory test<br>' +
     today +
     '</div>' +
     '</div>' +
@@ -385,6 +410,14 @@
     '</div>' +
     '</div>'
 
+  const skip = document.createElement('button')
+  skip.id = 'skipIntro'
+  skip.textContent = 'Skip intro'
+  skip.onclick = () => {
+    showStartBox()
+    enterStudio(!muted)
+  }
+  intro.append(skip)
   document.body.append(intro)
   document.body.classList.add('bios-active')
 
@@ -417,6 +450,7 @@
     phase = 'start'
     clearInterval(ramTimer)
     clearTimeout(resTimer)
+    skip.hidden = true
     postEl.hidden = true
     boxEl.hidden = false
     startBtn.focus({ preventScroll: true })
@@ -465,17 +499,22 @@
     }
     document.body.classList.remove('bios-active')
     intro.classList.add('bios-exit')
-    window.dispatchEvent(new CustomEvent('studio-start', { detail: { withMusic } }))
-    setTimeout(() => {
-      intro.remove()
-      const firstTool = document.querySelector('#roomTools button')
-      if (firstTool && !firstTool.closest('[hidden]')) {
-        firstTool.focus({ preventScroll: true })
-      }
-    }, reduced.matches ? 0 : 480)
+    window.dispatchEvent(
+      new CustomEvent('studio-start', { detail: { withMusic } }),
+    )
+    setTimeout(
+      () => {
+        intro.remove()
+        const firstTool = document.querySelector('#roomTools button')
+        if (firstTool && !firstTool.closest('[hidden]')) {
+          firstTool.focus({ preventScroll: true })
+        }
+      },
+      reduced.matches ? 0 : 480,
+    )
   }
 
-  startBtn.onclick = () => enterStudio(true)
+  startBtn.onclick = () => enterStudio(!muted)
 
   window.addEventListener(
     'keydown',
@@ -490,7 +529,7 @@
       if (phase === 'start' && (e.key === 'Enter' || e.key === ' ')) {
         e.preventDefault()
         e.stopPropagation()
-        enterStudio(true)
+        enterStudio(!muted)
         return
       }
       e.stopPropagation()
