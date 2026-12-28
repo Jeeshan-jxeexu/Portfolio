@@ -1805,8 +1805,17 @@ function studio() {
     }
   }
 
+  let hoverOnly = false
+  let hoverTimer = 0
+  function cancelHover() {
+    clearTimeout(hoverTimer)
+    hoverTimer = 0
+  }
+
   function startZoom(targetGoal, opts = {}) {
     if (contextLost) return
+    cancelHover()
+    hoverOnly = targetGoal === 1 && opts.pin === false
     tip.hidden = true
     if (opts.recruiter) recruit = true
     if (goal === targetGoal && (zoom || progress === targetGoal)) return
@@ -1896,7 +1905,47 @@ function studio() {
   document.body.append(tip)
   canvas.addEventListener('pointerleave', () => (tip.hidden = true))
   canvas.addEventListener('pointerdown', () => (tip.hidden = true))
-  // Crossing the display edge must never close a focused application.
+  // Hover previews the desktop. Explicit entry stays focused until Room.
+  function hoverAllowed() {
+    return liveMode && active && !contextLost && !document.hidden &&
+      !document.body.classList.contains('bios-active') && !drag
+  }
+  function trackMonitor(e) {
+    if (!hoverAllowed() || e.pointerType !== 'mouse' || e.buttons ||
+        e.target.closest?.('#roomTools,#studioHud,#back,#biosIntro,#skyTools')) {
+      cancelHover()
+      return
+    }
+    const { clientX: x, clientY: y } = e
+    const over = isOverMonitor(x, y, hoverOnly ? 14 : 0)
+    const enter = !zoom && progress === 0 && over && !flyActive
+    if (!enter && !(hoverOnly && !over)) {
+      cancelHover()
+      return
+    }
+    if (hoverTimer) return
+    hoverTimer = setTimeout(() => {
+      hoverTimer = 0
+      if (!hoverAllowed()) return
+      if (enter) {
+        if (!zoom && !flyActive && progress === 0 && isOverMonitor(x, y))
+          startZoom(1, { pin: false })
+      } else if (hoverOnly && !isOverMonitor(x, y, 14) &&
+          !document.activeElement?.matches('input,textarea,select,[contenteditable]')) {
+        startZoom(0)
+      }
+    }, enter ? 110 : 200)
+  }
+  window.addEventListener('pointermove', trackMonitor, true)
+  window.addEventListener('pointerdown', (e) => {
+    cancelHover()
+    if (hoverOnly && zoom && isOverMonitor(e.clientX, e.clientY, 14))
+      hoverOnly = false
+  }, true)
+  window.addEventListener('blur', cancelHover)
+  document.documentElement.addEventListener('pointerleave', cancelHover)
+  document.addEventListener('visibilitychange', cancelHover)
+
   canvas.addEventListener('pointermove', (e) => {
     if (!active || progress > 0 || drag || zoom || e.pointerType === 'touch')
       return
@@ -1920,9 +1969,6 @@ function studio() {
     if (reduced.matches) return
     const nx = e.clientX / innerWidth - 0.5,
       ny = e.clientY / innerHeight - 0.5
-    mouse.position.x = stripe.position.x = 2.7 + nx * 0.67
-    mouse.position.z = 2.38 + ny * 0.53
-    stripe.position.z = mouse.position.z - 0.15
     if (Math.abs(dx) < 1 && Math.abs(dy) < 1) {
       dx = nx * 0.55
       dy = -ny * 0.38
