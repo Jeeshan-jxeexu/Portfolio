@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="Interactive 3D CRT studio and retro desktop portfolio of Jeeshan D Silva, computer science student at MITE, Mangaluru."
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23181925'/%3E%3Crect x='4' y='5' width='24' height='18' rx='2' fill='%2371b5b1' stroke='%23e3dacc' stroke-width='2'/%3E%3Crect x='11' y='25' width='10' height='3' fill='%23e3dacc'/%3E%3C/svg%3E"
+    />
+    <title>Jeeshan D Silva • Portfolio</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="case">
+      <div id="rim">
+        <main>
+          <nav>
+            <button data-go="Welcome" aria-label="About Jeeshan">JD</button
+            ><button>File</button><button>View</button><button>Window</button
+            ><button>Special</button><time></time
+            ><button data-go="Help" aria-label="Help">?</button
+            ><button data-go="Theme" title="Switch theme">◐</button>
+          </nav>
+          <div id="desk"><aside></aside></div>
+          <div id="menu" hidden></div>
+          <button
+            id="cat"
+            aria-label="Pixel the cat"
+            title="Click for a hint"
+          ></button
+          ><output id="tip" hidden></output
+          ><button id="sleep" hidden>JD</button>
+        </main>
+      </div>
+      <footer>
+        <button data-go="Home">‹ Home</button> Jeeshan D Silva
+        <button data-go="Recruiter">Recruiter mode</button
+        ><button data-go="Power" title="Power" aria-label="Power">⏻</button>
+      </footer>
+    </div>
+    <script src="app.js"></script>
+    <script src="extras.js"></script>
+    <script src="arcade.js"></script>
+    <script src="signal.js"></script>
+    <script src="intro.js"></script>
+    <script src="room.js"></script>
+  </body>
+</html>
